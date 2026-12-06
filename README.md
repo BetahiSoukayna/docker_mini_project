@@ -58,3 +58,24 @@ Recharger la page plusieurs fois : le nom du conteneur affiché change.
 2. Isolation : `psql -h localhost -p 5432` échoue (port non publié).
 3. Scalabilité : voir ci-dessus.
 4. Résilience : `docker kill <backend>` -> redémarrage automatique (`restart`).
+
+## Authentification
+
+Inscription / connexion par email + mot de passe. Mots de passe hachés avec **bcrypt**, sessions par **JWT** (7 jours,
+secret `JWT_SECRET` dans `.env`). Chaque requête filtre par `user_id` : un utilisateur ne voit que ses tâches.
+Le premier compte créé récupère les tâches existantes (créées avant l'authentification).
+
+## Docker Hub
+
+```bash
+docker login
+# DOCKERHUB_USER=<ton-user> dans .env
+docker compose build
+docker compose push          # dayflow-proxy / -frontend / -backend
+```
+
+Déployer n'importe où depuis les images publiées (sans le code) :
+
+```bash
+docker compose -f docker-compose.prod.yml up -d
+```

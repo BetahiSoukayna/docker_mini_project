@@ -34,3 +34,5 @@ input,textarea,select{font:inherit;padding:8px 10px;border:1px solid var(--line)
 .plain li{padding:6px 0;border-bottom:1px solid var(--line)}footer{text-align:center;padding:16px}
 section+section,.card+.card{margin-top:12px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+.auth{min-height:100vh;display:grid;place-items:center;padding:16px}.auth .card{width:100%;max-width:360px}.auth h2{margin:0}
+.err{background:#dc262622;color:var(--bad);padding:8px 10px;border-radius:8px;font-size:14px}

@@ -1,0 +1,69 @@
+# Déploiement depuis Docker Hub (aucun code source requis) :
+#   docker compose -f docker-compose.prod.yml up -d
+# Nécessite un .env avec DOCKERHUB_USER, POSTGRES_*, JWT_SECRET
+x-backend-env: &backend-env
+  POSTGRES_HOST: db
+  POSTGRES_DB: ${POSTGRES_DB}
+  POSTGRES_USER: ${POSTGRES_USER}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
+
+services:
+  proxy:
+    image: ${DOCKERHUB_USER:?DOCKERHUB_USER manquant}/dayflow-proxy:${TAG:-latest}
+    ports:
+      - "80:80"
+    depends_on: [frontend, backend]
+    networks: [frontend-net, backend-net]
+    restart: unless-stopped
+
+  frontend:
+    image: ${DOCKERHUB_USER:?DOCKERHUB_USER manquant}/dayflow-frontend:${TAG:-latest}
+    networks: [frontend-net]
+    restart: unless-stopped
+
+  backend:
+    image: ${DOCKERHUB_USER:?DOCKERHUB_USER manquant}/dayflow-backend:${TAG:-latest}
+    environment: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [backend-net]
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [backend-net]
+    restart: unless-stopped
+    # Pas de "ports:" -> la base n'est PAS accessible depuis l'extérieur
+
+  adminer:
+    image: adminer:4
+    ports:
+      - "8081:8080"
+    depends_on: [db]
+    networks: [backend-net]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+networks:
+  frontend-net:
+  backend-net:
